@@ -25,7 +25,7 @@
     {
       "name": "무음 문제 촬영",
       "short_name": "무음 촬영",
-      "url": "./camera.html",
+      "url": "./camera.html?v=3",
       "icons": [
         {
           "src": "icon-192.png",
