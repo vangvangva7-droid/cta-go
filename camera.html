@@ -11,6 +11,7 @@
 <style>
 :root{--bg:#101513;--surface:#171E1B;--ink:#E6ECE9;--muted:#97A49F;--line:#28322E;--accent:#5DBF9F;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
@@ -70,7 +71,7 @@ function start(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){err.textContent="이 브라우저는 카메라를 지원하지 않습니다. 크롬이나 사파리로 열어 주세요.";return;}
   stop();
   navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:2560},height:{ideal:1920}}}).then(function(s){
-    stream=s;v.srcObject=s;document.getElementById("start").hidden=true;shot.disabled=false;flip.disabled=false;
+    stream=s;v.srcObject=s;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});document.getElementById("start").hidden=true;shot.disabled=false;flip.disabled=false;
     var tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};
     torch.hidden=!caps.torch;torchOn=false;torch.textContent="조명 켜기";
     msg.textContent="문제가 화면에 다 들어오게 맞춘 뒤 둥근 버튼을 누르세요.";
