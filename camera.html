@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>무음 문제 촬영</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101513">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#101513;--surface:#171E1B;--ink:#E6ECE9;--muted:#97A49F;--line:#28322E;--accent:#5DBF9F;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
+h1{font-size:16px;margin:0}
+a{color:var(--accent)}
+.view{position:relative;flex:1;min-height:0;background:#000;display:grid;place-items:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain}
+.start{position:absolute;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:var(--bg)}
+.start p{margin:0;color:var(--muted)}
+button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer;text-decoration:none;text-align:center}
+button.pri,.btn.pri{background:var(--accent);border-color:var(--accent);color:#08110E}
+button:disabled{opacity:.45}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:12px 14px}
+#shot{width:74px;height:74px;border-radius:50%;border:4px solid var(--ink);background:var(--accent);padding:0;justify-self:center}
+#shot:active{transform:scale(.94)}
+.side{display:flex;gap:8px}
+.side.r{justify-content:flex-end}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:0 14px 8px;min-height:0}
+.tray:empty{display:none}
+.ph{position:relative;flex:none}
+.ph img{width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.ph button{position:absolute;inset:auto 2px 2px 2px;min-height:0;padding:2px 0;font-size:11px;border-radius:6px;background:rgba(16,21,19,.85)}
+#msg{padding:0 14px 6px;min-height:22px;color:var(--muted);font-size:13.5px}
+.next{display:flex;gap:8px;padding:0 14px 12px}
+.next>*{flex:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>무음 문제 촬영</h1><a href="./">바로가기 페이지</a></header>
+<div class="view">
+  <video id="v" playsinline muted autoplay></video>
+  <div class="start" id="start">
+    <button class="pri" id="on">카메라 켜기</button>
+    <p>카메라 사용을 허용하면 화면이 켜집니다.<br>둥근 버튼을 누르면 셔터 소리 없이 찍히고, 사진은 이 휴대폰에만 저장됩니다.</p>
+    <p id="err" role="alert"></p>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+<div class="tray" id="tray"></div>
+<div class="bar">
+  <div class="side"><button id="torch" hidden>조명 켜기</button></div>
+  <button id="shot" aria-label="소리 없이 촬영" disabled></button>
+  <div class="side r"><button id="flip" disabled>앞뒤 전환</button></div>
+</div>
+<div class="next">
+  <a class="btn pri" href="https://claude.ai/artifact/Jf2Cmmc43qJDhDiUKo6qk8#ask">공부 노트에서 질문하기</a>
+</div>
+<script>
+var v=document.getElementById("v"),msg=document.getElementById("msg"),err=document.getElementById("err"),tray=document.getElementById("tray");
+var shot=document.getElementById("shot"),flip=document.getElementById("flip"),torch=document.getElementById("torch");
+var stream=null,facing="environment",torchOn=false,count=0;
+function stop(){if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}}
+function start(){
+  err.textContent="";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){err.textContent="이 브라우저는 카메라를 지원하지 않습니다. 크롬이나 사파리로 열어 주세요.";return;}
+  stop();
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:2560},height:{ideal:1920}}}).then(function(s){
+    stream=s;v.srcObject=s;document.getElementById("start").hidden=true;shot.disabled=false;flip.disabled=false;
+    var tr=s.getVideoTracks()[0],caps=tr.getCapabilities?tr.getCapabilities():{};
+    torch.hidden=!caps.torch;torchOn=false;torch.textContent="조명 켜기";
+    msg.textContent="문제가 화면에 다 들어오게 맞춘 뒤 둥근 버튼을 누르세요.";
+  }).catch(function(e){
+    document.getElementById("start").hidden=false;
+    err.textContent=e&&e.name==="NotAllowedError"?"카메라 권한이 거부되었습니다. 주소창의 자물쇠 → 권한에서 카메라를 허용한 뒤 다시 눌러 주세요.":"카메라를 켜지 못했습니다. 다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요.";
+  });
+}
+document.getElementById("on").onclick=start;
+flip.onclick=function(){facing=facing==="environment"?"user":"environment";start();};
+torch.onclick=function(){
+  var tr=stream&&stream.getVideoTracks()[0];if(!tr)return;torchOn=!torchOn;
+  tr.applyConstraints({advanced:[{torch:torchOn}]}).then(function(){torch.textContent=torchOn?"조명 끄기":"조명 켜기";}).catch(function(){torchOn=false;msg.textContent="이 카메라에서는 조명을 켤 수 없습니다.";});
+};
+function pad(n){return String(n).padStart(2,"0");}
+function save(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);}
+shot.onclick=function(){
+  if(!stream||!v.videoWidth){msg.textContent="카메라 화면이 뜬 뒤에 눌러 주세요.";return;}
+  var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+  c.toBlob(function(blob){
+    if(!blob){msg.textContent="사진을 만들지 못했습니다. 다시 눌러 주세요.";return;}
+    var d=new Date(),name="문제_"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+".jpg";
+    save(blob,name);count++;
+    var box=document.createElement("div");box.className="ph";var im=document.createElement("img");im.alt="찍은 사진 "+count;im.src=URL.createObjectURL(blob);
+    var b=document.createElement("button");b.textContent="복사";b.onclick=function(){
+      if(!navigator.clipboard||!window.ClipboardItem){msg.textContent="이 브라우저는 사진 복사를 지원하지 않습니다. 저장된 사진을 골라 올려 주세요.";return;}
+      var cc=document.createElement("canvas");cc.width=c.width;cc.height=c.height;cc.getContext("2d").drawImage(c,0,0);
+      cc.toBlob(function(png){navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(function(){msg.textContent="사진을 복사했습니다. 공부 노트 질문 칸을 길게 눌러 붙여넣기 하세요.";}).catch(function(){msg.textContent="복사하지 못했습니다. 저장된 사진을 골라 올려 주세요.";});},"image/png");
+    };
+    box.append(im,b);tray.prepend(box);
+    msg.textContent=count+"장 찍었습니다. 사진은 다운로드 폴더에 "+name+" 로 저장됐습니다.";
+  },"image/jpeg",.92);
+};
+document.addEventListener("visibilitychange",function(){if(document.hidden){stop();shot.disabled=true;flip.disabled=true;document.getElementById("start").hidden=false;}});
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
+</script>
+</body>
+</html>
