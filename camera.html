@@ -58,7 +58,7 @@ video,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
 </head>
 <body>
 <main>
-<header><h1>무음 촬영 질문 <small>v4</small></h1><a href="https://claude.ai/artifact/Jf2Cmmc43qJDhDiUKo6qk8">공부 노트</a></header>
+<header><h1>무음 촬영 질문 <small>v5</small></h1><a href="https://claude.ai/artifact/Jf2Cmmc43qJDhDiUKo6qk8">공부 노트</a></header>
 
 <section class="card" id="setup" hidden>
   <h2>처음 한 번만 설정</h2>
@@ -103,7 +103,7 @@ video,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
     <button data-model="claude-haiku-5-5">빠르게</button><button data-model="claude-sonnet-5-5">꼼꼼하게</button><button data-model="claude-opus-5-5">가장 정확하게</button>
   </div>
   <p class="muted">정확할수록 느리고 요금이 더 듭니다. 해설은 틀릴 수 있으니 세율·조문은 교재로 확인하세요.</p>
-  <div class="row"><button id="exp">기록 복사 (공부 노트로 가져가기)</button><button id="delKey">API 키 지우기</button></div>
+  <div class="row"><button id="exp">기록 복사 (공부 노트로 가져가기)</button><button id="delAll">기록 전부 지우기</button><button id="delKey">API 키 지우기</button></div>
   <p class="muted" id="logInfo"></p>
   <div id="logs"></div>
 </section>
@@ -270,7 +270,13 @@ function renderLogs(){
   $("logInfo").textContent=logs.length?"이 휴대폰에 저장된 질문 "+logs.length+"건. 공부 노트의 복습 집계에 넣으려면 '기록 복사'를 누른 뒤 공부 노트 질문 화면의 '무음 질문 기록 가져오기'에 붙여넣으세요.":"아직 기록이 없습니다.";
   logs.slice(0,15).forEach(function(q){
     var d=document.createElement("details");d.className="log";var dt=new Date(q.createdAt);
-    d.innerHTML="<summary></summary><div class='ans'></div>";
+    d.innerHTML="<summary></summary><div class='row' style='margin:8px 0'><button>이 기록 지우기</button></div><div class='ans'></div>";
+    var db=d.querySelector("button");db.onclick=function(){
+      if(!db.dataset.sure){db.dataset.sure="1";db.textContent="한 번 더 누르면 지웁니다";return;}
+      logs=logs.filter(function(x){return x.id!==q.id;});saveLogs();
+      if(cur&&cur.id===q.id){cur=null;$("result").hidden=true;still.hidden=true;$("again").hidden=true;if(stream)shot.disabled=false;}
+      msg.textContent="기록 1건을 지웠습니다.";renderLogs();
+    };
     d.firstChild.textContent=(dt.getMonth()+1)+"/"+dt.getDate()+" · "+q.subject+" · "+q.topic;
     d.addEventListener("toggle",function(){if(d.open&&!d.lastChild.innerHTML)d.lastChild.innerHTML=md(q.answer)+(q.thread||[]).map(function(t){return '<p class="fq">추가 질문: '+esc(t.q)+"</p>"+md(t.a);}).join("");});
     box.appendChild(d);
@@ -281,6 +287,12 @@ $("exp").onclick=function(){
   var text="CTA1:"+JSON.stringify(logs);
   if(!navigator.clipboard){msg.textContent="이 브라우저는 복사를 지원하지 않습니다.";return;}
   navigator.clipboard.writeText(text).then(function(){msg.textContent="기록 "+logs.length+"건을 복사했습니다. 공부 노트 질문 화면의 '무음 질문 기록 가져오기'에 붙여넣으세요.";}).catch(function(){msg.textContent="복사하지 못했습니다. 다시 눌러 주세요.";});
+};
+$("delAll").onclick=function(){
+  var b=$("delAll");if(!logs.length){msg.textContent="지울 기록이 없습니다.";return;}
+  if(!b.dataset.sure){b.dataset.sure="1";b.textContent="한 번 더 누르면 "+logs.length+"건 모두 지웁니다";setTimeout(function(){delete b.dataset.sure;b.textContent="기록 전부 지우기";},5000);return;}
+  delete b.dataset.sure;b.textContent="기록 전부 지우기";logs=[];saveLogs();cur=null;$("result").hidden=true;still.hidden=true;$("again").hidden=true;if(stream)shot.disabled=false;
+  msg.textContent="이 휴대폰의 무음 질문 기록을 모두 지웠습니다.";renderLogs();
 };
 renderLogs();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
