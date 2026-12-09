@@ -23,9 +23,9 @@
   ],
   "shortcuts": [
     {
-      "name": "무음 문제 촬영",
-      "short_name": "무음 촬영",
-      "url": "./camera.html?v=3",
+      "name": "무음 촬영 질문",
+      "short_name": "무음 질문",
+      "url": "./camera.html?v=4",
       "icons": [
         {
           "src": "icon-192.png",
